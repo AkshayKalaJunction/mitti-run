@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mitti Run · AkshayKala</title>
+<meta name="description" content="Help Jhumki free her twin from Captain Plastic. A pixel runner by AkshayKala at Mood Indigo.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!--
+  Mitti Run: one page, many screens. Each <section class="screen" data-screen="..."> is one step;
+  js/app.js shows one at a time. Text from js/config.js (price, UPI ID, Instagram) is filled in on load.
+  The cast cards (heroes, gang, power-ups, route) live once in <template id="castTpl"> at the bottom
+  and are copied into the home and story screens.
+-->
+<div class="wrap">
+  <header class="brandbar">
+    <a href="#" id="homeLink" aria-label="Mitti Run home"><img class="logo" src="assets/logo.png" alt="AkshayKala"></a>
+    <span class="bb-meta"><b>Mitti Run</b><br>Mood Indigo · IIT Bombay</span>
+  </header>
+
+  <main>
+    <!-- Home -->
+    <section class="screen" data-screen="home">
+      <div class="intro">
+        <h1>Jhumki's Great Escape</h1>
+        <p class="lede">Captain Plastic has stolen Jhumki's twin, Jhumka, and flown off with him to Mood Indigo. Run from the village, through the bazaar and across Mumbai to bring him back. Reach 300 to free Jhumka and win AkshayKala Mystery Earrings.</p>
+      </div>
+      <div class="console wide"><canvas id="demo" class="game" aria-label="Jhumki running through the village, demo"></canvas></div>
+      <div class="actions">
+        <button type="button" class="btn" id="startBtn">Play · ₹20 for 3 runs</button>
+        <button type="button" class="btn ghost" id="continueBtn" hidden></button>
+        <button type="button" class="btn ghost" id="homeBoardBtn">Leaderboard</button>
+      </div>
+      <ol class="steps">
+        <li><h3>Sign up</h3><p>Your name and email, so we can reach you if you win.</p></li>
+        <li><h3>Pay &amp; follow</h3><p>₹20 by UPI and a follow for <span data-handle>@akshaykala_</span>.</p></li>
+        <li><h3>Run to 300</h3><p>Tap to jump. Three runs per ticket. Hit 300 and the earrings are yours.</p></li>
+      </ol>
+      <div class="cast-slot" data-cast-slot></div>
+      <div class="actions start-row"><button type="button" class="btn" id="startBtn2">Play · ₹20 for 3 runs</button><span class="small">Sign up, pay, follow, run.</span></div>
+    </section>
+
+    <!-- Sign up -->
+    <section class="screen narrow" data-screen="signup" hidden>
+      <p class="step">Step 1 of 3</p>
+      <h2 tabindex="-1">Who's playing?</h2>
+      <form id="signupForm" novalidate>
+        <label for="name">Name</label>
+        <input id="name" name="name" autocomplete="name" maxlength="40" required>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="80" required>
+        <label class="check"><input id="consent" type="checkbox"> <span>Send me news and offers from AkshayKala</span></label>
+        <p class="small">We'll email you a 6-digit code to check it's really you. If you win, your claim card goes to this email too.</p>
+        <p class="error" id="signupErr" role="alert"></p>
+        <div class="actions"><button type="submit" class="btn" id="signupBtn">Email me a code</button><button type="button" class="btn ghost" data-go="home">Back</button></div>
+      </form>
+    </section>
+
+    <!-- Verify email -->
+    <section class="screen narrow" data-screen="verify" hidden>
+      <p class="step">Step 1 of 3</p>
+      <h2 tabindex="-1">Check your email</h2>
+      <p>We sent a 6-digit code to <b id="verifyEmail"></b>. It works for 10 minutes. Check spam if you don't see it.</p>
+      <p class="demo-note" id="demoNote" hidden>Demo mode: no email is sent. Use code <b>123456</b>.</p>
+      <form id="verifyForm" novalidate>
+        <label for="otp">Code</label>
+        <input id="otp" name="otp" class="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required>
+        <p class="error" id="verifyErr" role="alert"></p>
+        <div class="actions"><button type="submit" class="btn" id="verifyBtn">Verify</button><button type="button" class="btn ghost" id="resendCodeBtn" disabled>Resend code</button></div>
+        <p class="small"><button type="button" class="link" id="changeEmailBtn">Use a different email</button></p>
+      </form>
+    </section>
+
+    <!-- Pay -->
+    <section class="screen narrow" data-screen="pay" hidden>
+      <p class="step">Step 2 of 3</p>
+      <h2 tabindex="-1">Pay <span data-price>₹20</span></h2>
+      <p>Scan with any UPI app. One ticket gives you <span data-runs>3</span> runs.</p>
+      <figure class="qr">
+        <img src="assets/pay-qr.svg" alt="UPI payment QR code" width="240" height="240">
+        <figcaption><span class="sample" id="sampleTag">Sample QR</span> UPI ID: <b id="upiId">your-upi-id@bank</b> <button type="button" class="link" id="copyUpi">Copy</button></figcaption>
+      </figure>
+      <div class="actions"><button type="button" class="btn" id="paidBtn">I've paid</button><button type="button" class="btn ghost" data-go="home">Back</button></div>
+    </section>
+
+    <!-- Follow -->
+    <section class="screen narrow" data-screen="follow" hidden>
+      <p class="step">Step 3 of 3</p>
+      <h2 tabindex="-1">Follow <span data-handle>@akshaykala_</span></h2>
+      <p>Scan the code or tap the button, then come back here.</p>
+      <figure class="qr"><img src="assets/instagram-qr.svg" alt="QR code for AkshayKala on Instagram" width="240" height="240"></figure>
+      <div class="actions">
+        <a class="btn ghost" id="instaLink" href="https://www.instagram.com/akshaykala_/" target="_blank" rel="noopener">Open Instagram</a>
+        <button type="button" class="btn" id="followedBtn">Done, let's play</button>
+      </div>
+    </section>
+
+    <!-- Story -->
+    <section class="screen" data-screen="story" hidden>
+      <h2 tabindex="-1">The story</h2>
+      <div class="panels">
+        <figure><canvas data-panel="1"></canvas><figcaption>Captain Plastic has locked Jhumka in a cage.</figcaption></figure>
+        <figure><canvas data-panel="2"></canvas><figcaption>Tap to jump over the plastic. Grab beads for points.</figcaption></figure>
+        <figure><canvas data-panel="3"></canvas><figcaption>Reach 300 to free him and win Mystery Earrings.</figcaption></figure>
+      </div>
+      <div class="cast-slot" data-cast-slot></div>
+      <div class="actions start-row"><button type="button" class="btn" id="storyBtn">Start run 1</button><span class="small">One button: tap or Space to jump.</span></div>
+    </section>
+
+    <!-- Play -->
+    <section class="screen" data-screen="play" hidden>
+      <div class="console wide">
+        <div class="hud">
+          <div class="items">
+            <span class="ico" title="Beads"><img class="px" data-icon="bead" alt="Beads"><span id="hBeads">0</span></span>
+            <span class="ico" id="hLives" title="Hearts"><img class="px" data-icon="heart" alt="Heart"><img class="px" data-icon="heart" alt="" hidden><img class="px" data-icon="heart" alt="" hidden></span>
+            <span class="runs" id="hRun">Run 1/3</span>
+          </div>
+          <span class="goal"><b id="hLeft">300</b> to free Jhumka</span>
+          <div class="scores"><span class="hi">HI <span id="hBest">00000</span></span><span id="hScore">00000</span></div>
+        </div>
+        <div class="bar" role="progressbar" aria-label="Progress to 300" aria-valuemin="0" aria-valuemax="300" aria-valuenow="0" id="hBarWrap"><i id="hBar"></i></div>
+        <div class="stagebox"><canvas id="game" class="game" aria-label="Mitti Run. Space or tap to jump."></canvas></div>
+        <p class="msg" aria-live="polite"><canvas id="didiMini" width="16" height="23"></canvas><span id="msgText">Kala Didi: Run, Jhumki, run!</span></p>
+      </div>
+      <div class="runpanel" id="runPanel" hidden>
+        <p id="runText"></p>
+        <button type="button" class="btn" id="nextRunBtn">Start next run</button>
+      </div>
+      <p class="hint"><kbd>Space</kbd> / <kbd>↑</kbd> or tap the game to jump. Hold for a higher jump.</p>
+    </section>
+
+    <!-- Result -->
+    <section class="screen narrow" data-screen="result" hidden>
+      <div id="winBox" hidden>
+        <p class="step">You won</p>
+        <h2 tabindex="-1">You freed Jhumka!</h2>
+        <canvas id="reunion" class="reunion"></canvas>
+        <p id="mailStatus">We're emailing your claim card to <b class="mailto"></b>.</p>
+        <p>Show that email at the AkshayKala stall to collect your Mystery Earrings.</p>
+        <p class="small">Can't find it? Check spam, or <button type="button" class="link" id="resendCardBtn">send it again</button>.</p>
+      </div>
+      <div id="loseBox" hidden>
+        <p class="step">Ticket used</p>
+        <h2 tabindex="-1">Captain Plastic got away</h2>
+        <p>Your best run: <b id="loseBest">0</b>. You needed 300.</p>
+        <div class="actions"><button type="button" class="btn" id="againBtn">Buy another ticket</button></div>
+      </div>
+      <div class="actions">
+        <a class="btn ghost" href="https://www.instagram.com/akshaykala_/" target="_blank" rel="noopener" data-insta>See AkshayKala on Instagram</a>
+        <button type="button" class="btn ghost" id="resultBoardBtn">Leaderboard</button>
+      </div>
+      <p class="small"><button type="button" class="link" id="nextPlayerBtn">Next player on this device</button></p>
+    </section>
+
+    <!-- Leaderboard -->
+    <section class="screen narrow" data-screen="board" hidden>
+      <h2 tabindex="-1">Leaderboard</h2>
+      <p class="small" id="boardNote"></p>
+      <ol class="board" id="boardList"></ol>
+      <div class="actions"><button type="button" class="btn ghost" id="boardBack">Back</button></div>
+    </section>
+  </main>
+
+  <footer><span>AkshayKala · Connecting artforms to you</span><a href="https://www.instagram.com/akshaykala_/" target="_blank" rel="noopener" data-insta>Instagram <span data-handle>@akshaykala_</span></a></footer>
+</div>
+
+  <template id="castTpl">
+      <div class="cast">
+        <section class="cast-sec">
+          <div class="sec-head"><h3 class="sec-title">Heroes</h3><p>Jhumki is the one you play.</p></div>
+          <div class="grid">
+          <article class="card"><canvas data-cast="jhumki"></canvas><h3>Jhumki</h3><p class="role">A hand-made terracotta jhumka. Small, brave and jingly.</p><span class="chip act">You play</span></article>
+          <article class="card"><canvas data-cast="jhumka"></canvas><h3>Jhumka</h3><p class="role">Her twin, glazed indigo, locked in the cage.</p><span class="chip">The prize</span></article>
+          <article class="card"><canvas data-cast="didi"></canvas><h3>Kala Didi</h3><p class="role">The artisan who made the pair. Cheers you on every 50.</p><span class="chip">Cheers</span></article>
+          </div>
+        </section>
+        <section class="cast-sec">
+          <div class="sec-head"><h3 class="sec-title">Captain Plastic &amp; gang</h3><p>All single-use plastic.</p></div>
+          <div class="grid">
+          <article class="card"><canvas data-cast="asur"></canvas><h3>Captain Plastic</h3><p class="role">A monster of plastic bags. Floats ahead with the cage.</p><span class="chip">Villain</span></article>
+          <article class="card"><canvas data-cast="bottles"></canvas><h3>Bottle Bros</h3><p class="role">Grumpy bottles in groups of 1 to 3.</p><span class="chip act">Jump</span></article>
+          <article class="card"><canvas data-cast="tower"></canvas><h3>Fashion Tower</h3><p class="role">A tall stack of shopping bags. Needs a full, held jump. From 100.</p><span class="chip act">Big jump</span></article>
+          <article class="card"><canvas data-cast="polly"></canvas><h3>Polly Polythene</h3><p class="role">A carry bag drifting high. Don&#39;t jump into it. From 100.</p><span class="chip act">Time it</span></article>
+          <article class="card"><canvas data-cast="wasp"></canvas><h3>Wrapper Wasps</h3><p class="role">Chip packets zig-zagging high. From 200.</p><span class="chip act">Time it</span></article>
+          </div>
+        </section>
+        <section class="cast-sec">
+          <div class="sec-head"><h3 class="sec-title">Power-ups</h3><p>Each one is a real AkshayKala piece.</p></div>
+          <div class="grid">
+          <article class="card"><canvas data-cast="bead"></canvas><h3>Mitti Bead</h3><p class="role">+10 points each.</p><span class="chip">Clay craft</span></article>
+          <article class="card"><canvas data-cast="sunflower"></canvas><h3>Sunflower Shield</h3><p class="role">5 seconds of safety.</p><span class="chip">Sunflower Radiance</span></article>
+          <article class="card"><canvas data-cast="nazar"></canvas><h3>Evil Eye</h3><p class="role">Clears the path ahead.</p><span class="chip">Evil Eye Charmers</span></article>
+          <article class="card"><canvas data-cast="heart"></canvas><h3>Daisy Heart</h3><p class="role">One extra hit.</p><span class="chip">Daisy Heart</span></article>
+          </div>
+        </section>
+        <section class="cast-sec">
+          <div class="sec-head"><h3 class="sec-title">The route</h3><p>The scenery changes as your score grows.</p></div>
+          <ol class="steps route">
+            <li><h3>Village · 0</h3><p>Mud huts and sal trees. Only Bottle Bros.</p></li>
+            <li><h3>Bazaar · 100</h3><p>Market stalls. Polly and the Fashion Tower join.</p></li>
+            <li><h3>Mumbai · 200</h3><p>Night falls. Wrapper Wasps take to the sky.</p></li>
+            <li><h3>Mood Indigo · 300</h3><p>The stage. Beat Captain Plastic and free Jhumka.</p></li>
+          </ol>
+        </section>
+      </div>
+  </template>
+
+<script src="js/config.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

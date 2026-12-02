@@ -1,0 +1,20 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Node (no dependencies today, but just in case)
+node_modules/
+npm-debug.log*
+
+# Vercel CLI
+.vercel/
+
+# Local tool settings
+.claude/
+
+# Python
+__pycache__/
