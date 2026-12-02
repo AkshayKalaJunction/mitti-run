@@ -20,6 +20,7 @@ const RUNS = C.RUNS_PER_TICKET, WIN = C.WIN_SCORE;
 const KEY = 'mr_player';
 let player = null;
 try { player = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (player) player = { ...player, ...api.player(player.id) };
 function savePlayer() { try { localStorage.setItem(KEY, JSON.stringify(player)); } catch (e) {} }
 function forgetPlayer() { player = null; try { localStorage.removeItem(KEY); } catch (e) {} }
 const runsLeft = () => player ? Math.max(0, player.tickets * RUNS - player.runsPlayed) : 0;
@@ -106,7 +107,7 @@ $('#homeLink').addEventListener('click', e => { e.preventDefault(); show('home')
 
 /* Decide where a signed-up player goes next. */
 function route() {
-  if (!player || (api.live() && !player.token)) return show('signup');
+  if (!player || (api.live() && (!player.token || api.syncStatus(player.id).error === 'not-verified'))) return show('signup');
   if (player.won) return showResult();
   if (runsLeft() > 0) return player.seenStory ? startPlay() : show('story');
   if (player.runsPlayed > 0 && player.tickets > 0) return showResult();
@@ -130,14 +131,43 @@ $('#homeBoardBtn').addEventListener('click', () => show('board'));
 let pending = null;        // { name, email, consent } waiting for the code
 let resendTimer = 0;
 const ERR = {
-  'network': "Couldn't reach the server. Check your connection and try again.",
+  'network': "Couldn't connect to the sign-in service. Try again, or ask the stall team to check the server.",
+  'timeout': 'The server took too long to reply. Please try again.',
+  'backend-access': 'The sign-in service is not accessible. Please ask the AkshayKala stall team for help.',
+  'backend-url': 'The sign-in service could not be found. Please ask the AkshayKala stall team for help.',
+  'backend-response': 'The server did not return a valid reply. Please ask the AkshayKala stall team to check sign-in.',
+  'not-verified': 'Your session was not accepted. Sign in again, then retry saving.',
+  'no-runs-left': 'The server has no runs left on this ticket. Please ask at the stall before playing again.',
+  'bad-score': 'The server could not accept this score. Please ask at the stall.',
+  'storage': 'This device could not save your progress. Please keep this page open and ask at the stall.',
   'mail-quota': "We can't send emails right now. Please ask at the AkshayKala stall.",
   'bad-signup': 'Please check your name and email.',
   'wrong-code': "That code isn't right. Check the latest email and try again.",
   'code-expired': 'That code has expired. Tap "Resend code" for a new one.',
   'too-many-tries': 'Too many wrong tries. Tap "Resend code" for a new one.',
-  'server': 'Something went wrong. Please try again.'
+  'server': 'The server could not complete the request. Please try again or ask at the stall.'
 };
+function refreshSync() {
+  if (player) {
+    player = { ...player, ...api.player(player.id) }; savePlayer();
+  }
+  const state = api.syncStatus(player && player.id);
+  $('#syncNotice').hidden = !player || (!state.pending && !state.error);
+  $('#syncText').textContent = state.error
+    ? 'Progress has not been confirmed by the server. ' + (ERR[state.error] || ERR.server)
+    : 'Progress is saved on this device and is waiting to reach the server.';
+  $('#signInAgainBtn').hidden = state.error !== 'not-verified';
+  if (player && current === 'home') renderHome();
+  if (player && current === 'result') showResult();
+}
+$('#retrySyncBtn').addEventListener('click', async () => {
+  const b = $('#retrySyncBtn'); b.disabled = true;
+  try { await api.flush(); } finally { b.disabled = false; refreshSync(); }
+});
+$('#signInAgainBtn').addEventListener('click', () => {
+  if (player) { $('#name').value = player.name; $('#email').value = player.email; }
+  show('signup');
+});
 function startResendTimer(sec) {
   clearInterval(resendTimer);
   const b = $('#resendCodeBtn'); let left = sec;
@@ -184,13 +214,16 @@ $('#verifyForm').addEventListener('submit', async e => {
     }
     const keep = player && player.email === pending.email ? player : {};
     player = { ...res.player, token: res.token, seenStory: keep.seenStory || false, followed: keep.followed || false };
-    savePlayer(); clearInterval(resendTimer);
+    savePlayer(); clearInterval(resendTimer); refreshSync();
     if (!player.won && runsLeft() === 0) show('pay'); else route();
   } finally { btn.disabled = false; btn.textContent = 'Verify'; }
 });
 $('#resendCodeBtn').addEventListener('click', async () => {
+  const b = $('#resendCodeBtn'); if (b.disabled) return;
+  b.disabled = true;
   const err = $('#verifyErr'); err.textContent = '';
   if (await sendCode(err)) err.textContent = 'New code sent.';
+  else b.disabled = false;
 });
 $('#changeEmailBtn').addEventListener('click', () => { clearInterval(resendTimer); show('signup'); $('#email').focus(); });
 
@@ -205,8 +238,10 @@ $('#paidBtn').addEventListener('click', async () => {
   if (!player) return show('signup');
   const b = $('#paidBtn'); b.disabled = true; b.textContent = 'One moment…';
   try {
-    const p = await api.addTicket(player.id, player.token);
-    player = { ...player, ...p }; savePlayer();
+    const res = await api.addTicket(player.id, player.token);
+    if (!player || !res.player || res.player.id !== player.id) return;
+    player = { ...player, ...res.player }; savePlayer();
+    if (res.error && !['network', 'timeout', 'server'].includes(res.error)) return;
     if (!player.followed) show('follow'); else route();
   } finally { b.disabled = false; b.textContent = "I've paid"; }
 });
@@ -266,13 +301,13 @@ async function onEnd({ score, beads, won }) {
   player.runsPlayed += 1; player.best = Math.max(player.best, score);
   if (won && !player.won) { player.won = true; player.claimCode = code; }
   savePlayer();
+  const runPlayer = { ...player };
   if (won) mailState = 'sending';
-  const card = won ? await makeCard() : '';
-  api.saveRun({ id: player.id, token: player.token, score, beads, won, claimCode: code, card }).then(p => {
-    if (p && p.id === player.id) {
-      const { mailed, ...rest } = p;
-      player = { ...player, ...rest, token: player.token, seenStory: player.seenStory, followed: player.followed }; savePlayer();
-      if (won) mailState = !api.live() ? 'demo' : mailed === true ? 'sent' : mailed === false ? 'failed' : 'queued';
+  const card = won ? await makeCard(runPlayer) : '';
+  api.saveRun({ id: runPlayer.id, token: runPlayer.token, score, beads, won, claimCode: code, card }).then(res => {
+    if (player && res.player && res.player.id === player.id) {
+      player = { ...player, ...res.player }; savePlayer();
+      if (won) mailState = !api.live() ? 'demo' : res.pending ? 'queued' : player.cardEmailed ? 'sent' : 'failed';
       if (current === 'result') showResult();
     }
   });
@@ -282,7 +317,11 @@ async function onEnd({ score, beads, won }) {
   if (left > 0) {
     $('#runText').textContent = 'Score ' + score + '. ' + left + (left === 1 ? ' run' : ' runs') + ' left.';
     $('#nextRunBtn').textContent = 'Start run ' + (RUNS - left + 1);
-    $('#nextRunBtn').onclick = () => { $('#runPanel').hidden = true; hEl.run.textContent = runLabel(); game.reset('Tap or press Space to start ' + runLabel().toLowerCase()); };
+    $('#nextRunBtn').onclick = () => {
+      $('#runPanel').hidden = true; hEl.run.textContent = runLabel();
+      say('Kala Didi: Run, Jhumki, run! Jump over the plastic.');
+      game.reset('Tap or press Space to start ' + runLabel().toLowerCase());
+    };
   } else {
     $('#runText').textContent = 'Score ' + score + '. That was your last run.';
     $('#nextRunBtn').textContent = 'See result';
@@ -313,11 +352,12 @@ function showResult() {
   $('#loseBox').hidden = player.won;
   if (player.won) {
     const to = '<b>' + maskEmail(player.email).replace(/[<>&]/g, '') + '</b>';
-    const st = mailState || (player.cardEmailed ? 'sent' : api.live() ? 'failed' : 'demo');
+    const state = api.syncStatus(player.id);
+    const st = !api.live() ? 'demo' : state.pending ? 'queued' : player.cardEmailed ? 'sent' : mailState || 'failed';
     $('#mailStatus').innerHTML = {
       sending: "We're emailing your claim card to " + to + '.',
       sent: "We've emailed your claim card to " + to + '.',
-      queued: 'Your claim card will be emailed to ' + to + ' as soon as this phone is back online.',
+      queued: 'Your winning run is waiting for server confirmation. Keep this page open and retry saving, or ask at the stall. Your claim email has not been confirmed.',
       failed: "We couldn't email your claim card just now. Tap “send it again” below, or ask at the stall with this email: " + to + '.',
       demo: 'Demo mode: in the live game, your claim card is emailed to ' + to + '.'
     }[st];
@@ -338,11 +378,11 @@ $('#resendCardBtn').addEventListener('click', async () => {
 });
 $('#againBtn').addEventListener('click', () => show('pay'));
 $('#resultBoardBtn').addEventListener('click', () => show('board'));
-$('#nextPlayerBtn').addEventListener('click', () => { forgetPlayer(); pending = null; mailState = ''; $('#signupForm').reset(); $('#verifyForm').reset(); show('home'); });
+$('#nextPlayerBtn').addEventListener('click', () => { forgetPlayer(); pending = null; mailState = ''; $('#signupForm').reset(); $('#verifyForm').reset(); refreshSync(); show('home'); });
 
 /* Claim card: a 1080 x 1350 image (Instagram post size). It is emailed to the winner, never downloaded here. */
 const logoImg = new Image(); logoImg.src = 'assets/logo.png';
-async function makeCard() {
+async function makeCard(subject = player) {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   if (!logoImg.complete) await new Promise(r => { logoImg.onload = logoImg.onerror = r; });
@@ -353,10 +393,10 @@ async function makeCard() {
   x.font = '700 64px "Courier New", Courier, monospace'; x.fillText('I FREED JHUMKA!', W / 2, 330);
   x.fillStyle = '#f7f7f7'; x.fillRect(140, 380, W - 280, 380);
   const s = 14; x.drawImage(MR.J.runA, W / 2 - 16 * s - 20, 420, 16 * s, 18 * s); x.drawImage(MR.TWIN.a, W / 2 + 20, 420, 16 * s, 15 * s);
-  x.fillStyle = '#202124'; x.font = '700 48px "Courier New", Courier, monospace'; x.fillText(player.name, W / 2, 840);
-  x.fillStyle = '#535353'; x.font = '700 34px "Courier New", Courier, monospace'; x.fillText('Mitti Run · best score ' + player.best, W / 2, 895);
+  x.fillStyle = '#202124'; x.font = '700 48px "Courier New", Courier, monospace'; x.fillText(subject.name, W / 2, 840);
+  x.fillStyle = '#535353'; x.font = '700 34px "Courier New", Courier, monospace'; x.fillText('Mitti Run · best score ' + subject.best, W / 2, 895);
   x.setLineDash([18, 12]); x.lineWidth = 5; x.strokeStyle = '#202124'; x.strokeRect(240, 950, W - 480, 140); x.setLineDash([]);
-  x.fillStyle = '#202124'; x.font = '700 76px "Courier New", Courier, monospace'; x.fillText(player.claimCode, W / 2, 1046);
+  x.fillStyle = '#202124'; x.font = '700 76px "Courier New", Courier, monospace'; x.fillText(subject.claimCode, W / 2, 1046);
   x.fillStyle = '#535353'; x.font = '700 28px "Courier New", Courier, monospace';
   x.fillText('Show this at the AkshayKala stall · Mood Indigo', W / 2, 1160);
   x.fillText(C.INSTAGRAM_HANDLE, W / 2, 1210);
@@ -365,9 +405,9 @@ async function makeCard() {
 
 /* ---------- leaderboard ---------- */
 async function loadBoard() {
-  const { rows, live } = await api.leaderboard(10);
+  const { rows, live, error } = await api.leaderboard(10);
   const list = $('#boardList'); list.textContent = '';
-  if (!rows.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'No scores yet. Be the first!'; list.appendChild(li); }
+  if (!rows.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = error ? 'Live scores are unavailable right now.' : 'No scores yet. Be the first!'; list.appendChild(li); }
   rows.forEach(r => {
     const li = document.createElement('li');
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
@@ -375,7 +415,9 @@ async function loadBoard() {
     const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = r.best;
     li.append(nm, sc); list.appendChild(li);
   });
-  $('#boardNote').textContent = live ? 'Top 10 across all players. Updates every 20 seconds.' : 'Demo mode: showing scores from this device only.';
+  $('#boardNote').textContent = live ? 'Top 10 across all players. Updates every 20 seconds.'
+    : error ? 'Live leaderboard unavailable. Showing saved scores from this device only. ' + (ERR[error] || ERR.server)
+      : 'Demo mode: showing scores from this device only.';
 }
 $('#boardBack').addEventListener('click', () => show(location.hash === '#leaderboard' ? 'board' : 'home'));
 
@@ -388,5 +430,7 @@ function applyHash() {
   show(kiosk ? 'board' : 'home');
 }
 window.addEventListener('hashchange', applyHash);
+api.subscribe(refreshSync);
+refreshSync();
 applyHash();
 })();
