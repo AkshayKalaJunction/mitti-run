@@ -8,6 +8,7 @@ Players pay ₹20, run, jump over plastic, and reach 300 to win AkshayKala Myste
 </p>
 
 <p align="center">
+<b>▶ Play it: <a href="https://mitti-run.vercel.app">mitti-run.vercel.app</a></b><br>
 Plain HTML, CSS and JavaScript · no build step · Google Sheet backend · deploys to Vercel in minutes
 </p>
 

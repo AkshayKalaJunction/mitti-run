@@ -1,0 +1,9 @@
+# Files Vercel should NOT publish (only the website itself goes live)
+.env*
+.clasp.json
+.vercel
+tests/
+scripts/
+apps-script/
+docs/
+node_modules/
