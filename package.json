@@ -2,6 +2,8 @@
   "name": "mitti-run",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
+  "repository": "github:AkshayKalaJunction/mitti-run",
   "description": "Mitti Run: Jhumki's Great Escape. AkshayKala's pixel-art runner game for the Mood Indigo stall.",
   "scripts": {
     "start": "node scripts/dev-server.js",

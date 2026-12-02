@@ -28,6 +28,7 @@ Plain HTML, CSS and JavaScript · no build step · Google Sheet backend · deplo
 - [Testing](#testing)
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
+- [License](#license)
 
 ---
 
@@ -83,7 +84,7 @@ The claim card is **only sent by email** to the verified address. The site never
 You need **Node 18+** or **Python 3**. Nothing to install.
 
 ```bash
-git clone https://github.com/AkshayKala/mitti-run.git
+git clone https://github.com/AkshayKalaJunction/mitti-run.git
 cd mitti-run
 npm start                 # or: python -m http.server 8000
 ```
@@ -138,7 +139,7 @@ If the limit runs out, sign-up shows "We can't send emails right now. Please ask
 
 ### 3. Deploy to Vercel
 Pick one:
-- **GitHub (recommended):** on vercel.com go to **Add New → Project**, import `AkshayKala/mitti-run`, and click **Deploy**. No framework or build settings are needed. Every push to `main` redeploys.
+- **GitHub (recommended):** on vercel.com go to **Add New → Project**, import `AkshayKalaJunction/mitti-run`, and click **Deploy**. No framework or build settings are needed. Every push to `main` redeploys.
 - **CLI:** run `npx vercel` in this folder, then `npx vercel --prod`.
 - **Drag and drop:** drag the folder onto vercel.com/new.
 
@@ -274,4 +275,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code tour, conventions and the ch
 
 ## License
 
-There's no license file yet. The AkshayKala team should choose one before making this repository public. Until then, all rights are reserved by AkshayKala.
+[MIT](LICENSE) © AkshayKala. You're free to use, change and share this code; keep the license notice.
+The AkshayKala name, logo and brand belong to AkshayKala and aren't covered by the code license.

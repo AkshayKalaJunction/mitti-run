@@ -5,7 +5,7 @@ Thanks for helping. This guide gets you from a fresh clone to a safe pull reques
 ## Setup
 
 ```bash
-git clone https://github.com/AkshayKala/mitti-run.git
+git clone https://github.com/AkshayKalaJunction/mitti-run.git
 cd mitti-run
 npm start        # http://localhost:8000, demo mode, verify with code 123456
 npm test         # backend tests, no dependencies
