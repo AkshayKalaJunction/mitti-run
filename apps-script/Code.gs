@@ -41,6 +41,17 @@ function doPost(e) {
   }
 }
 
+/**
+ * Run this once from the Apps Script editor (select "setup" and click Run).
+ * It creates the Players and Log tabs and asks you to allow the permissions the game needs:
+ * this spreadsheet, and sending email as you.
+ */
+function setup() {
+  sheet('Players', PLAYER_HEADERS);
+  sheet('Log', LOG_HEADERS);
+  return 'Ready. Emails left today: ' + MailApp.getRemainingDailyQuota();
+}
+
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || '';
   if (action === 'leaderboard') return json(leaderboard(Math.min(50, Number(e.parameter.limit) || 10)));

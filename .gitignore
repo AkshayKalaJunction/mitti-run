@@ -18,3 +18,7 @@ npm-debug.log*
 
 # Python
 __pycache__/
+
+# clasp (Apps Script CLI) project link: each person links their own Sheet
+.clasp.json
+.clasprc.json

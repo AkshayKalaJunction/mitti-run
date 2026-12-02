@@ -2,7 +2,7 @@
 window.MR_CONFIG = {
   // Google Apps Script web app URL (see README.md, step 1).
   // Leave empty to run in demo mode: everything is saved only in this browser.
-  SHEET_URL: '',
+  SHEET_URL: 'https://script.google.com/macros/s/AKfycbzUJkwBFk05iM4PIpJkrSq1kcL3wZdvwze0OhDXTHCESsNCPcGIq62wUfqh5d_U-fc4Gg/exec',
 
   // Ticket
   PRICE: 20,            // rupees per ticket
