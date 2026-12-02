@@ -1,4 +1,5 @@
-/* Mitti Run: Dino offline-page look. White ground, #535353 ink, Courier New. Colour lives only in the pixel art. */
+/* Mitti Run: Dino offline-page look. A white panel on black (like an arcade cabinet), #535353 ink, Courier New.
+   Colour lives only in the pixel art. On phones the panel fills the screen. */
 :root {
   --bg: #ffffff;
   --tile: #f7f7f7;
@@ -8,24 +9,32 @@
   --ink: #202124;
   --muted: #8a8a8a;
   --bad: #b3261e;
+  --frame: #000000;      /* the black sides around the panel on wide screens */
+  --panel: 1180px;       /* panel width on wide screens */
   --mono: "Courier New", Courier, monospace;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
 html { overflow-x: clip; -webkit-text-size-adjust: 100%; }
-html, body { background: var(--bg); color: var(--fg); margin: 0; }
+html, body { background: var(--frame); color: var(--fg); margin: 0; }
 body {
   font-family: var(--mono);
   font-size: 15px;
   line-height: 1.55;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-top: calc(20px + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
 }
 [hidden] { display: none !important; }
-.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 36px; }
-main { display: block; }
+/* The white panel. Everything, including the game, lines up to its inner edges. */
+.wrap {
+  max-width: var(--panel); margin: 0 auto; background: var(--bg);
+  min-height: 100vh; min-height: 100dvh;
+  display: grid; grid-template-rows: auto 1fr auto; gap: 36px;
+  padding-top: calc(24px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(clamp(16px, 4vw, 56px), env(safe-area-inset-left, 0px));
+  padding-right: max(clamp(16px, 4vw, 56px), env(safe-area-inset-right, 0px));
+}
+@media (min-width: 1240px) { body { font-size: 16px; } }
+main { display: grid; align-content: center; }   /* short screens sit in the middle; long ones fill the panel */
 h1, h2, h3 { font-family: var(--mono); font-weight: 700; margin: 0; color: var(--ink); text-wrap: balance; }
 h1 { font-size: clamp(24px, 4vw, 34px); line-height: 1.15; }
 h2 { font-size: clamp(20px, 3.2vw, 26px); line-height: 1.2; }
@@ -45,7 +54,7 @@ img.px, canvas { image-rendering: pixelated; }
 
 /* Screens */
 .screen { display: grid; gap: 22px; }
-.screen.narrow { max-width: 520px; }
+.screen.narrow { max-width: 560px; width: 100%; margin-inline: auto; }   /* forms sit in the middle of the panel */
 .intro { display: grid; gap: 10px; }
 .lede { max-width: 64ch; }
 .step { font-size: 12px; text-transform: uppercase; letter-spacing: .2em; color: var(--muted); }
@@ -61,9 +70,9 @@ button { font-family: var(--mono); cursor: pointer; }
 .link { background: none; border: 0; padding: 0; font-size: inherit; color: var(--ink); text-decoration: underline; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--muted); outline-offset: 2px; }
 
-/* Game console (breaks out of the column, up to 1200px) */
+/* Game console (full panel width) */
 .console { border: 2px solid var(--line); background: var(--bg); }
-.wide { width: min(1200px, calc(100vw - 32px)); margin-left: calc(50% - min(600px, calc(50vw - 16px))); }
+.wide { width: 100%; }
 .game { width: 100%; height: auto; aspect-ratio: 4 / 1; display: block; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .stagebox { line-height: 0; border-block: 2px solid var(--line); }
 .hud { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; padding: 10px 14px; }
@@ -160,7 +169,6 @@ form .actions { margin-top: 8px; }
 .board .star { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: #fff; background: var(--ink); padding: 0 5px; margin-left: 8px; vertical-align: middle; }
 .board .empty { grid-template-columns: 1fr; color: var(--muted); }
 .board .empty::before { content: none; }
-body.kiosk .wrap { max-width: 1100px; }
 body.kiosk .board li { font-size: 26px; padding: 14px 4px; }
 body.kiosk .screen.narrow { max-width: none; }
 
