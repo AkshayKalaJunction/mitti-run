@@ -55,6 +55,7 @@ img.px, canvas { image-rendering: pixelated; }
 /* Screens */
 .screen { display: grid; gap: 22px; }
 .screen.narrow { max-width: 560px; width: 100%; margin-inline: auto; }   /* forms sit in the middle of the panel */
+.sync-notice { display: grid; gap: 10px; border: 2px solid var(--line); padding: 14px; margin-bottom: 22px; font-size: 13px; color: var(--ink); }
 .intro { display: grid; gap: 10px; }
 .lede { max-width: 64ch; }
 .step { font-size: 12px; text-transform: uppercase; letter-spacing: .2em; color: var(--muted); }

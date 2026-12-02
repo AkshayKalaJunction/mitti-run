@@ -45,44 +45,118 @@ const local = {
 function shortName(n) { const parts = String(n).trim().split(/\s+/); return parts[0] + (parts[1] ? ' ' + parts[1][0].toUpperCase() + '.' : ''); }
 
 /* ---------- network ---------- */
-async function post(data, ms = 12000) {
+function failure(code) { const e = new Error(code); e.code = code; return e; }
+async function request(url, options = {}, ms = 12000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
-    // text/plain body keeps this a "simple" request, which Apps Script accepts without a CORS preflight.
-    const r = await fetch(C.SHEET_URL, { method: 'POST', body: JSON.stringify(data), signal: ctl.signal });
-    return await r.json();
+    const r = await fetch(url, { ...options, signal: ctl.signal });
+    if (r.status === 401 || r.status === 403) throw failure('backend-access');
+    if (r.status === 404) throw failure('backend-url');
+    if (!r.ok) throw failure('server');
+    let result;
+    try { result = await r.json(); } catch (e) { throw failure('backend-response'); }
+    // Google can redirect a private deployment to a sign-in page with HTTP 200.
+    if (!result || typeof result.ok !== 'boolean') throw failure('backend-response');
+    return result;
+  } catch (e) {
+    // CORS can hide the HTTP status; don't claim that the player's connection is at fault.
+    throw typeof e.code === 'string' ? e : failure(e.name === 'AbortError' ? 'timeout' : 'network');
   } finally { clearTimeout(t); }
+}
+function post(data, ms = 12000) {
+  // A string body uses text/plain and avoids an Apps Script CORS preflight.
+  const { _error, ...payload } = data;
+  return request(C.SHEET_URL, { method: 'POST', body: JSON.stringify(payload) }, ms);
+}
+
+/* Keep unacknowledged writes, including server rejections, until a retry succeeds.
+   Acknowledgements replace the local snapshot, then replay newer pending writes so
+   an older response cannot erase a run completed while that request was in flight. */
+const listeners = new Set();
+let storageError = false;
+function queue() { return load(QUEUE, []); }
+function writeId(d) { return d.ticketId || d.runId; }
+function status(id) {
+  const q = queue().filter(d => !id || d.id === id);
+  return { pending: q.length, error: storageError ? 'storage' : (q.find(d => d._error) || {})._error || '' };
+}
+function notify() { listeners.forEach(fn => fn()); }
+function reconcile(p) {
+  const next = { ...p };
+  queue().filter(d => d.id === p.id).forEach(d => {
+    if (d.action === 'ticket') next.tickets += 1;
+    if (d.action === 'run') {
+      next.runsPlayed += 1; next.best = Math.max(next.best, d.score);
+      if (d.won && !next.won) { next.won = true; next.claimCode = d.claimCode; }
+    }
+  });
+  local.upsert(next);
 }
 let flushing = null;
 async function flush() {
   if (!C.SHEET_URL) return;
   if (flushing) return flushing;
   flushing = (async () => {
-    const q = load(QUEUE, []);
-    while (q.length) {
-      try { await post(q[0], 20000); } catch (e) { break; }
-      q.shift(); store(QUEUE, q);
+    const attempted = new Set(), blocked = new Set();
+    while (true) {
+      const item = queue().find(d => !attempted.has(writeId(d)) && !blocked.has(d.id));
+      if (!item) break;
+      attempted.add(writeId(item));
+      let res;
+      try { res = await post(item, 20000); }
+      catch (e) {
+        store(QUEUE, queue().map(d => writeId(d) === writeId(item) ? { ...d, _error: e.code } : d));
+        notify(); break;
+      }
+      // A sign-in completed while this request was in flight; retry with its new token.
+      if (queue().some(d => writeId(d) === writeId(item) && d.token !== item.token)) {
+        attempted.delete(writeId(item)); continue;
+      }
+      if (!res.ok || !res.player || res.player.id !== item.id) {
+        const error = res.error || 'backend-response';
+        store(QUEUE, queue().map(d => writeId(d) === writeId(item) ? { ...d, _error: error } : d));
+        blocked.add(item.id); notify(); continue;
+      }
+      // Reload after the await: other runs may have been appended in the meantime.
+      if (!store(QUEUE, queue().filter(d => writeId(d) !== writeId(item)))) {
+        storageError = true; notify(); break;
+      }
+      reconcile(res.player);
+      notify();
     }
   })();
   try { await flushing; } finally { flushing = null; }
 }
 function enqueue(data) {
-  const q = load(QUEUE, []); q.push(data);
-  if (!store(QUEUE, q) && data.card) { q[q.length - 1] = { ...data, card: '' }; store(QUEUE, q); }  // storage full: keep the run, drop the picture
+  const q = queue(); q.push(data);
+  let saved = store(QUEUE, q);
+  if (!saved && data.card) {
+    q[q.length - 1] = { ...data, card: '' }; saved = store(QUEUE, q);
+  }
+  storageError = !saved;
+  return saved;
 }
-async function send(data) {
-  if (!C.SHEET_URL) return null;
+async function send(data, update) {
+  if (!C.SHEET_URL) return { ok: true, player: update(), demo: true };
+  if (!enqueue(data)) { notify(); return { ok: false, error: 'storage' }; }
+  update(); notify();
   await flush();
-  if (load(QUEUE, []).length) { enqueue(data); return null; }
-  try { return await post(data, 20000); }
-  catch (e) { enqueue(data); return null; }
+  const state = status(data.id);
+  return { ok: !state.error, player: local.byId(local.db(), data.id), ...state };
 }
-window.addEventListener('online', () => { flush(); });
+function retry() { if (queue().length) return flush(); }
+window.addEventListener('online', retry);
+window.addEventListener('focus', retry);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) retry(); });
 
 /* ---------- public API ---------- */
 window.MR.api = {
   live: () => !!C.SHEET_URL,
   demoCode: DEMO_CODE,
+  flush,
+  syncStatus: status,
+  player: id => local.byId(local.db(), id),
+  subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
   /* Step 1: send a 6-digit code to the email. Resolves { ok, wait } or { ok:false, error }. */
   async requestCode({ name, email, consent }) {
@@ -90,7 +164,7 @@ window.MR.api = {
     try {
       const res = await post({ action: 'signup', id: uid(8), name, email, consent });
       return res && res.ok ? { ok: true, wait: res.wait || 45 } : { ok: false, error: (res && res.error) || 'server' };
-    } catch (e) { return { ok: false, error: 'network' }; }
+    } catch (e) { return { ok: false, error: e.code }; }
   },
 
   /* Step 2: check the code. Resolves { ok, player, token } or { ok:false, error, triesLeft }. */
@@ -102,42 +176,55 @@ window.MR.api = {
     }
     try {
       const res = await post({ action: 'verify', email, code });
-      if (res && res.ok) { const p = local.upsert({ runsPlayed: 0, tickets: 0, best: 0, won: false, claimCode: '', ...res.player }); return { ok: true, player: p, token: res.token }; }
+      if (res.ok && res.player && res.token) {
+        // Re-authentication repairs queued requests from this player's older session.
+        store(QUEUE, queue().map(d => {
+          if (d.id !== res.player.id) return d;
+          const { _error, ...pending } = d;
+          return { ...pending, token: res.token };
+        }));
+        reconcile({ runsPlayed: 0, tickets: 0, best: 0, won: false, claimCode: '', ...res.player });
+        retry();
+        return { ok: true, player: local.byId(local.db(), res.player.id), token: res.token };
+      }
       return { ok: false, error: (res && res.error) || 'server', triesLeft: res && res.triesLeft };
-    } catch (e) { return { ok: false, error: 'network' }; }
+    } catch (e) { return { ok: false, error: e.code }; }
   },
 
+  /* Writes resolve { ok, player, pending, error }; pending is never a server confirmation. */
   async addTicket(id, token) {
-    const mine = local.ticket(id);
-    const res = await send({ action: 'ticket', id, token, ticketId: uid() });
-    return (res && res.ok && res.player) ? local.upsert(res.player) : mine;
+    // Retrying after a failed acknowledgement must not create another ticket.
+    if (C.SHEET_URL && queue().some(d => d.id === id && d.action === 'ticket')) {
+      await flush();
+      const state = status(id);
+      return { ok: !state.error, player: local.byId(local.db(), id), ...state };
+    }
+    return send({ action: 'ticket', id, token, ticketId: uid() }, () => local.ticket(id));
   },
 
   /* card: base64 PNG of the claim card, sent only for a winning run so the Sheet can email it. */
   async saveRun({ id, token, score, beads, won, claimCode, card }) {
-    const mine = local.run({ id, score, won, claimCode });
-    const res = await send({ action: 'run', id, token, runId: uid(), score, beads, won, claimCode, card: won ? card : '' });
-    if (res && res.ok && res.player) return { ...local.upsert(res.player), mailed: res.mailed };
-    return mine;
+    return send({ action: 'run', id, token, runId: uid(), score, beads, won, claimCode, card: won ? card : '' },
+      () => local.run({ id, score, won, claimCode }));
   },
 
   async resendCard({ id, token, card }) {
     if (!C.SHEET_URL) return { ok: true, demo: true };
     try { return await post({ action: 'resend', id, token, card }, 20000); }
-    catch (e) { return { ok: false, error: 'network' }; }
+    catch (e) { return { ok: false, error: e.code }; }
   },
 
   async leaderboard(limit = 10) {
     if (!C.SHEET_URL) return { rows: local.board(limit), live: false };
     try {
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
-      const r = await fetch(C.SHEET_URL + '?action=leaderboard&limit=' + limit, { signal: ctl.signal });
-      clearTimeout(t);
-      const j = await r.json();
-      if (j && j.ok) return { rows: j.rows, live: true };
-    } catch (e) {}
-    return { rows: local.board(limit), live: false };
+      const j = await request(C.SHEET_URL + '?action=leaderboard&limit=' + limit, {}, 9000);
+      if (j.ok && Array.isArray(j.rows)) return { rows: j.rows, live: true };
+      return { rows: local.board(limit), live: false, error: j.error || 'backend-response' };
+    } catch (e) { return { rows: local.board(limit), live: false, error: e.code }; }
   },
   shortName
 };
+// An already-online page does not get an 'online' event when it opens.
+retry();
+setInterval(retry, 30000);
 })();

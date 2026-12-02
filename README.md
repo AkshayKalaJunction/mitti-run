@@ -249,11 +249,56 @@ npm test
 
 This runs [`tests/backend.test.js`](tests/backend.test.js), which loads `Code.gs` with in-memory stand-ins for SpreadsheetApp, CacheService and MailApp and walks the full player journey: sign-up, wrong and right code, forged token, tickets, retries, the win email, run limits, resend limits, email quota and the leaderboard.
 
+It also runs [`tests/api.test.js`](tests/api.test.js) against isolated fetch,
+storage and timer fakes. These regression tests cover HTTP access errors, HTML
+replies, timeouts, rejected saves, retry on startup, concurrent writes, session
+recovery and demo compatibility. Neither suite sends real emails or scores.
+
 **Run it after every change to `Code.gs`.**
 
 For the front end, run `npm start` and play through in demo mode (code `123456`) on a laptop and on a phone. Chrome DevTools' device mode is fine for the phone check.
 
 ## Troubleshooting
+
+### Sign-in says the service is inaccessible, or cannot connect
+
+The website and the Google Apps Script web app are deployed separately. Merging
+frontend changes does **not** change the Apps Script deployment's permissions.
+Google may return an access-denied page, redirect to sign-in, or hide the failure
+from the browser through CORS. None of these proves that the player's connection
+or email address is wrong.
+
+![Sign-in service access error in a local test with a simulated HTTP 403 response](docs/screenshots/signin-service-error.jpg)
+
+The account that owns the Sheet and script must check the following:
+
+1. In the Sheet, open **Extensions → Apps Script → Deploy → Manage deployments**.
+2. Edit the intended **Web app** deployment. Set **Execute as: Me** and **Who has
+   access: Anyone**, if permitted by the Google account's organization policy.
+3. Complete the script's spreadsheet and email authorization. If code changed,
+   deploy a **New version** of that deployment.
+4. Open its `/exec` URL in a signed-out/private browser. Expect JSON containing
+   `"ok":true`, `"service":"Mitti Run"`, and `emailsLeftToday`. An HTML page or a
+   Google sign-in screen means the public web app is not ready.
+5. Make sure `SHEET_URL` in `js/config.js` is that exact `/exec` URL. If the URL
+   changed, update the setting and redeploy the website on Vercel.
+6. Test with an approved email address: request a code, verify it, and check the
+   player row in the Sheet. Keep the **Sheet itself private**.
+
+### Progress is waiting to be saved
+
+Pending tickets and runs stay on the device until the server acknowledges them.
+The site retries on opening the page, returning to it, reconnecting, and every
+30 seconds while it is open. **Retry saving** runs the queue immediately. Keep
+the page and its site data until progress is confirmed; clearing browser storage
+removes unsent runs. A server rejection stays visible instead of being silently
+discarded. If the session was rejected, use **Sign in again**, verify the same
+email, and retry. Other players on a shared device can still sync their own runs.
+
+When the live leaderboard cannot load, it explicitly says it is unavailable;
+any displayed fallback scores belong to the current device, not all players.
+
+![Pending progress and retry control on a phone-sized local test screen](docs/screenshots/progress-sync.jpg)
 
 | Problem | Fix |
 |---|---|
