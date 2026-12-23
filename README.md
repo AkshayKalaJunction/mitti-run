@@ -4,7 +4,7 @@
 
 <p align="center">
 AkshayKala's pixel-art runner game for the <b>Mood Indigo</b> stall at IIT Bombay.<br>
-Players pay ₹20, run, jump over plastic, and reach 300 to win AkshayKala Mystery Earrings.
+Players pay ₹30, run, jump over plastic, and reach 500 to win AkshayKala Mystery Earrings.
 </p>
 
 <p align="center">
@@ -42,16 +42,16 @@ Plain HTML, CSS and JavaScript · no build step · Google Sheet backend · deplo
 - The physics are the same as Chrome's offline Dino game, at a calmer pace.
 - **Obstacles are single-use plastic:** Bottle Bros, Fashion Tower, Polly Polythene and Wrapper Wasps.
 - **Power-ups are real AkshayKala pieces:** Mitti Bead, Sunflower Shield, Evil Eye and Daisy Heart.
-- **4 zones** that change with your score: Village 0, Bazaar 100, Mumbai Night 200, Mood Indigo 300.
-- **At 300**, a short victory animation plays: Jhumki stomps Captain Plastic, the cage opens and the twins reunite.
+- **4 zones** that change with your score: Village 0, Bazaar 150, Mumbai Night 300, Mood Indigo 450.
+- **At 500**, a short victory animation plays: Jhumki stomps Captain Plastic, the cage opens and the twins reunite.
 
 **Player journey**
 
 ```
-Home ─► Sign up ─► Verify email (6-digit code) ─► Pay ₹20 (UPI QR) ─► Follow @akshaykala_ ─► Story & cast ─► 3 runs
+Home ─► Sign up ─► Verify email (6-digit code) ─► Pay ₹30 (UPI QR) ─► Follow @akshaykala_ ─► Story & cast ─► 3 runs
                                                                                                      │
-                                         Reach 300 ─► victory animation ─► claim card EMAILED to the player
-                                         Didn't reach 300 ─► "Buy another ticket"
+                                         Reach 500 ─► victory animation ─► claim card EMAILED to the player
+                                         Didn't reach 500 ─► "Buy another ticket"
 ```
 
 The claim card is **only sent by email** to the verified address. The site never shows a code you could screenshot.
@@ -62,7 +62,7 @@ The claim card is **only sent by email** to the verified address. The site never
 |---|---|
 | ![Cast cards](docs/screenshots/cast.png) | ![Story](docs/screenshots/story.png) |
 
-| Sign-up: verify email | Pay ₹20 |
+| Sign-up: verify email | Pay ₹30 |
 |---|---|
 | ![Verify email](docs/screenshots/verify.png) | ![Pay](docs/screenshots/pay.png) |
 
@@ -135,7 +135,7 @@ Google limits how many emails a script can send per day:
 If the limit runs out, sign-up shows "We can't send emails right now. Please ask at the AkshayKala stall." To check how many are left today, open the Web app URL.
 
 ### 2. Put in the real payment QR
-1. Replace `assets/pay-qr.svg` with your UPI QR, keeping the same file name. A `.png` also works if you update the `<img>` in `index.html`.
+1. Replace `assets/pay-qr.png` with your UPI QR, keeping the same file name.
 2. In `js/config.js`, set `UPI_ID` to your real UPI ID and set `DUMMY_QR: false`. That removes the red "Sample QR" label.
 
 ### 3. Deploy to Vercel
@@ -151,7 +151,7 @@ Then print a QR code of your Vercel URL for the stall table.
 | Situation | What to do |
 |---|---|
 | **Leaderboard on a laptop or TV** | Open `https://<your-site>/#leaderboard`. It refreshes every 20 seconds and shows first name plus last initial only. |
-| **Someone wins** | They show the email "You freed Jhumka! Your AkshayKala claim card (AK-XXXX)". Check it came from your account. Find the code in **Players** and check the email matches. Check the ₹20 in your UPI app, hand over the earrings, and tick **Prize given**. |
+| **Someone wins** | They show the email "You freed Jhumka! Your AkshayKala claim card (AK-XXXX)". Check it came from your account. Find the code in **Players** and check the email matches. Check the ₹30 in your UPI app, hand over the earrings, and tick **Prize given**. |
 | **Winner can't find the email** | Ask them to check spam, or tap **send it again** on the win screen (once every 2 minutes). You can also search their email in **Players**. |
 | **Shared stall phone or laptop** | After each player, tap **Next player on this device** on the result screen. |
 | **Player wants another go** | **Buy another ticket** on the result screen takes them back to the pay step for 3 more runs. |
@@ -166,9 +166,9 @@ Everything you'd normally change is in [`js/config.js`](js/config.js):
 | Setting | Default | What it does |
 |---|---|---|
 | `SHEET_URL` | `''` | Apps Script Web app URL. Empty means demo mode. This URL is public by design; it isn't a secret. |
-| `PRICE` | `20` | Ticket price shown on buttons and the pay page |
+| `PRICE` | `30` | Ticket price shown on buttons and the pay page |
 | `RUNS_PER_TICKET` | `3` | Runs per ticket. **Also change** `RUNS_PER_TICKET` in `Code.gs`. |
-| `WIN_SCORE` | `300` | Score that wins. **Also change** `WIN_SCORE` in `Code.gs`. The Sheet has the final say. |
+| `WIN_SCORE` | `500` | Score that wins. **Also change** `WIN_SCORE` in `Code.gs`. The Sheet has the final say. |
 | `UPI_ID` | placeholder | Shown under the payment QR |
 | `DUMMY_QR` | `true` | Shows the red "Sample QR" label. Set it to `false` with a real QR. |
 | `INSTAGRAM_URL`, `INSTAGRAM_HANDLE` | @akshaykala_ | Follow page and links |

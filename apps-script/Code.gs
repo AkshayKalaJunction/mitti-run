@@ -9,7 +9,7 @@
  * about 1,500 on Google Workspace.
  */
 const RUNS_PER_TICKET = 3;
-const WIN_SCORE = 300;
+const WIN_SCORE = 500;
 const MAX_SCORE = 20000;          // anything above this is treated as a bad request
 const CODE_MINUTES = 10;          // how long an email code stays valid
 const RESEND_SECONDS = 45;        // minimum gap between code emails to one address

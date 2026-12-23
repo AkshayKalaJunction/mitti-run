@@ -7,3 +7,7 @@ scripts/
 apps-script/
 docs/
 node_modules/
+
+# Original QR photos (cropped copies live in assets/)
+Payment QR.jpg
+Insta QR.jpg

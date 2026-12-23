@@ -24,3 +24,7 @@ __pycache__/
 .clasprc.json
 .vercel
 .env*
+
+# Original QR photos (cropped copies live in assets/)
+Payment QR.jpg
+Insta QR.jpg

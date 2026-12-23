@@ -302,7 +302,7 @@ const ZONES = [
       }
     },
     ground: { top:'#7a4423', fill:'#b8713f', dot:'#9a5a31' } },
-  { name: 'Haat Bazaar', start: 100,
+  { name: 'Haat Bazaar', start: 150,
     sky: x => skyGrad(x, ['#6b3a7a','#9a4a7c','#c4567a','#e5726f','#ffa979']),
     far: x => { const r = rng(5);
       for (let i = 0; i < AW; i += 18 + Math.floor(r()*10)) { const hgt = 18 + Math.floor(r()*18); rect(x,'#7a3e6e',i,AG-hgt,16,hgt); rect(x,'#8f4f80',i+5,AG-hgt+4,6,6); rect(x,'#ffc46b',i+7,AG-hgt+6,2,3); }
@@ -320,7 +320,7 @@ const ZONES = [
       for (let i = 0; i < AW; i += 1) { const yy = 6 + Math.round(3 * Math.sin(i / 15)); rect(x,'#3d2030',i,yy,1,1); if (i % 25 === 12) { rect(x,'#ffd66b',i-1,yy+1,3,4); rect(x,'#ff9f43',i,yy+2,1,2); } }
     },
     ground: { top:'#5e3a28', fill:'#8c5a3c', dot:'#7a4a30' } },
-  { name: 'Mumbai Night', start: 200,
+  { name: 'Mumbai Night', start: 300,
     sky: x => { skyGrad(x, ['#0f1236','#141640','#1b1d50','#24215e','#2b2466']); const r = rng(21);
       for (let i = 0; i < 40; i++) rect(x,'#f4ecdc',Math.floor(r()*AW),Math.floor(r()*40),1,1);
       rect(x,'#fff3cf',40,8,8,8); rect(x,'#0f1236',44,7,6,7);
@@ -341,7 +341,7 @@ const ZONES = [
       rect(x,'#9aa0e0',0,AG-14,AW,2);
     },
     ground: { top:'#1e1838', fill:'#3a2f5a', dot:'#4a3f6a', diyas: true } },
-  { name: 'Mood Indigo', start: 300,
+  { name: 'Mood Indigo', start: 450,
     sky: x => { skyGrad(x, ['#120c33','#1a1140','#231651','#2e1a63','#3b1d73']);
       x.globalAlpha = .13; x.fillStyle = '#fff3cf';
       [[50,'#ffffff'],[150,'#fff3cf'],[250,'#ffffff']].forEach(([px]) => { x.beginPath(); x.moveTo(px,4); x.lineTo(px-26,AG); x.lineTo(px+26,AG); x.closePath(); x.fill(); });

@@ -121,7 +121,7 @@ form .actions { margin-top: 8px; }
 
 /* QR */
 .qr { margin: 0; display: grid; gap: 10px; justify-items: start; }
-.qr img { width: min(240px, 70vw); height: auto; border: 2px solid var(--line); padding: 8px; background: #fff; image-rendering: pixelated; }
+.qr img { width: min(240px, 70vw); height: auto; border: 2px solid var(--line); padding: 8px; background: #fff; }
 .qr figcaption { font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .qr b { color: var(--ink); word-break: break-all; }
 .sample { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: #fff; background: var(--bad); padding: 1px 6px; }

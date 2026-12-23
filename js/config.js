@@ -5,13 +5,13 @@ window.MR_CONFIG = {
   SHEET_URL: 'https://script.google.com/macros/s/AKfycbzUJkwBFk05iM4PIpJkrSq1kcL3wZdvwze0OhDXTHCESsNCPcGIq62wUfqh5d_U-fc4Gg/exec',
 
   // Ticket
-  PRICE: 20,            // rupees per ticket
+  PRICE: 30,            // rupees per ticket
   RUNS_PER_TICKET: 3,
-  WIN_SCORE: 300,
+  WIN_SCORE: 500,
 
-  // Payment page. Replace assets/pay-qr.svg with your real UPI QR and set your UPI ID here.
-  UPI_ID: 'your-upi-id@bank',
-  DUMMY_QR: true,       // set to false once the real QR is in place (hides the "sample" label)
+  // Payment page. assets/pay-qr.png is the real UPI QR; keep UPI_ID in step with it.
+  UPI_ID: '0513600A0288227.mab@pnb',
+  DUMMY_QR: false,      // true shows a "sample" label under the QR (hides the "sample" label)
 
   // Instagram page
   INSTAGRAM_URL: 'https://www.instagram.com/akshaykala_/',

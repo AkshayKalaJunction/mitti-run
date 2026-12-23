@@ -82,8 +82,8 @@ check(r.player.tickets === 1, 'the same ticket sent twice (offline retry) counts
 
 post({ action: 'run', id: 'abc12345', token, runId: 'r1', score: 120, beads: 3 });
 post({ action: 'run', id: 'abc12345', token, runId: 'r1', score: 120, beads: 3 });
-r = post({ action: 'run', id: 'abc12345', token, runId: 'r2', score: 310, beads: 5, claimCode: 'AK-7Q2M', card: Buffer.from('png').toString('base64') });
-check(r.player.runsPlayed === 2 && r.player.won && r.player.claimCode === 'AK-7Q2M' && r.player.best === 310, 'a winning run is recorded; a retried run counts once');
+r = post({ action: 'run', id: 'abc12345', token, runId: 'r2', score: 510, beads: 5, claimCode: 'AK-7Q2M', card: Buffer.from('png').toString('base64') });
+check(r.player.runsPlayed === 2 && r.player.won && r.player.claimCode === 'AK-7Q2M' && r.player.best === 510, 'a winning run is recorded; a retried run counts once');
 
 const claim = mails[mails.length - 1];
 check(r.mailed === true && claim.to === 'asha@example.com' && /AK-7Q2M/.test(claim.subject) && claim.attachments && claim.inlineImages.card, 'the claim card is emailed to the verified address, with the image');
@@ -98,7 +98,7 @@ quota = 0;
 check(post({ action: 'signup', name: 'Bo', email: 'bo@example.com' }).error === 'mail-quota', 'running out of daily email quota is reported');
 
 const lb = get({ action: 'leaderboard' });
-check(lb.rows[0].name === 'Asha R.' && lb.rows[0].best === 310 && lb.rows[0].won, 'leaderboard shows first name + last initial only');
+check(lb.rows[0].name === 'Asha R.' && lb.rows[0].best === 510 && lb.rows[0].won, 'leaderboard shows first name + last initial only');
 check(sheets.Players.rows[1][12] === 'Yes' && sheets.Players.rows[1][14] === 'Yes', 'the sheet records "Email verified" and "Card emailed"');
 check(sandbox.clean('=HYPERLINK("x")', 40) === '\'=HYPERLINK("x")' && sandbox.clean('Asha', 40) === 'Asha', 'names that look like formulas are stored as plain text');
 

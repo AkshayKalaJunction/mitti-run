@@ -4,7 +4,7 @@
  * speed that creeps up over time) but at a calmer pace, and jump is the only control.
  *
  * Usage (see app.js):
- *   const game = MR.createGame(canvas, { onHud, onMessage, onEnd }, { winScore: 300 });
+ *   const game = MR.createGame(canvas, { onHud, onMessage, onEnd }, { winScore: 500 });
  *   game.press();    // tap / Space: start the run, or jump
  *   game.release();  // let go: a short tap gives a lower jump
  *   game.reset();    // ready for the next run
@@ -12,7 +12,7 @@
  * Pass { auto: true } for the home-page demo: it plays itself and never ends.
  *
  * Statuses: ready -> running -> over (crashed) or cutscene -> won (victory animation finished).
- * Scoring: 0.025 points per pixel travelled + 10 per bead. Zones change at 100 / 200 / 300.
+ * Scoring: 0.025 points per pixel travelled + 10 per bead. Zones change at 150 / 300 / 450.
  */
 (() => {
 'use strict';
@@ -20,7 +20,7 @@ const { J, TWIN, AS, BB, PL, TW, WS, PU, ZONES, AW, AH } = window.MR;
 
 const H = 150, GROUND = 130, S = 2;   // logical pixels; one art pixel = 2 logical pixels
 const PX = 50, PW = 16 * S;
-// Tuning. Dino uses SPEED 6, MAX_SPEED 12, ACCEL .001; ours is slower so more players reach 300.
+// Tuning. Dino uses SPEED 6, MAX_SPEED 12, ACCEL .001; ours is slower so more players reach the win score.
 //   GRAVITY / JUMP_V  pull and lift per frame        DROP_V    speed cap when jump is released early
 //   MIN_JUMP          pixels before a jump can be cut short
 //   SPEED / MAX_SPEED / ACCEL  pixels per frame, start, cap and increase per frame
@@ -41,7 +41,7 @@ function pick(list) { const tot = list.reduce((a, b) => a + b[1], 0); let r = Ma
 
 function createGame(canvas, hooks = {}, opts = {}) {
   const auto = !!opts.auto;
-  const winScore = opts.winScore || 300;
+  const winScore = opts.winScore || 500;
   const cx = canvas.getContext('2d');
   // Phones see a shorter stretch of track (400 instead of 600), so everything draws bigger. Speed is unchanged.
   const W = (canvas.getBoundingClientRect().width || 900) < 700 ? 400 : 600;
