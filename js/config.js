@@ -11,7 +11,7 @@ window.MR_CONFIG = {
 
   // Payment page. assets/pay-qr.png is the real UPI QR; keep UPI_ID in step with it.
   UPI_ID: '0513600A0288227.mab@pnb',
-  DUMMY_QR: false,      // true shows a "sample" label under the QR (hides the "sample" label)
+  DUMMY_QR: false,      // true shows a "sample" label under the QR
 
   // Instagram page
   INSTAGRAM_URL: 'https://www.instagram.com/akshaykala_/',
