@@ -3,6 +3,7 @@
  * Setup steps are in README.md. Creates two tabs on first use:
  *   Players : one row per player (staff tick "Prize given" when the earrings are handed over)
  *   Log     : one row per sign-up, verification, ticket, run and email
+ *   Settings: the admin code (see adminCode below)
  *
  * Emails (sign-in codes and claim cards) are sent with MailApp from the Google account
  * that deployed this script. Daily limit: about 100 emails on a free Gmail account,
@@ -49,12 +50,14 @@ function doPost(e) {
 function setup() {
   sheet('Players', PLAYER_HEADERS);
   sheet('Log', LOG_HEADERS);
+  adminCode();
   return 'Ready. Emails left today: ' + MailApp.getRemainingDailyQuota();
 }
 
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || '';
   if (action === 'leaderboard') return json(leaderboard(Math.min(50, Number(e.parameter.limit) || 10)));
+  adminCode();   // makes sure the Settings tab exists; the code itself is never sent out
   return json({ ok: true, service: 'Mitti Run', emailsLeftToday: MailApp.getRemainingDailyQuota() });
 }
 
@@ -66,7 +69,6 @@ function signup(d) {
   const cache = CacheService.getScriptCache();
   const wait = cache.get('otpt:' + email);
   if (wait) return { ok: true, sent: false, wait: Math.max(1, Math.ceil((Number(wait) - Date.now()) / 1000)) };
-  if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, error: 'mail-quota' };
 
   const sh = sheet('Players', PLAYER_HEADERS);
   let row = findRow(sh, COL.email, email);
@@ -85,7 +87,11 @@ function signup(d) {
   cache.put('otp:' + email, code, CODE_MINUTES * 60);
   cache.remove('otpn:' + email);
   cache.put('otpt:' + email, String(Date.now() + RESEND_SECONDS * 1000), RESEND_SECONDS);
+  // No email possible (daily quota used up, or Gmail refused): the player still reaches the code
+  // screen, and the stall team can type the admin code there.
+  if (MailApp.getRemainingDailyQuota() < 1) { log('code-not-sent', '', '', name, '', '', '', 'mail-quota'); return { ok: true, sent: false, noMail: true, wait: RESEND_SECONDS }; }
   const firstName = String(sh.getRange(row, COL.name).getValue()).replace(/^'/, '').split(/\s+/)[0];
+  try {
   MailApp.sendEmail({
     to: email,
     name: SENDER_NAME,
@@ -98,6 +104,10 @@ function signup(d) {
       '<p style="margin:0 0 8px">It works for ' + CODE_MINUTES + ' minutes.</p>' +
       '<p style="margin:0;color:#8a8a8a;font-size:13px">If you did not sign up at the AkshayKala stall, you can ignore this email.</p>')
   });
+  } catch (err) {
+    log('code-not-sent', '', '', name, '', '', '', String(err).slice(0, 80));
+    return { ok: true, sent: false, noMail: true, wait: RESEND_SECONDS };
+  }
   return { ok: true, sent: true, wait: RESEND_SECONDS };
 }
 
@@ -108,19 +118,39 @@ function verify(d) {
   const tries = Number(cache.get('otpn:' + email) || 0);
   if (tries >= MAX_CODE_TRIES) return { ok: false, error: 'too-many-tries' };
   const expected = cache.get('otp:' + email);
-  if (!expected) return { ok: false, error: 'code-expired' };
-  if (code !== expected) { cache.put('otpn:' + email, String(tries + 1), CODE_MINUTES * 60); return { ok: false, error: 'wrong-code', triesLeft: MAX_CODE_TRIES - tries - 1 }; }
+  const admin = code.length === 6 && code === adminCode() && !(expected && code === expected);
+  if (!expected && !admin) return { ok: false, error: 'code-expired' };
+  if (code !== expected && !admin) { cache.put('otpn:' + email, String(tries + 1), CODE_MINUTES * 60); return { ok: false, error: 'wrong-code', triesLeft: MAX_CODE_TRIES - tries - 1 }; }
   cache.remove('otp:' + email); cache.remove('otpn:' + email);
 
   const sh = sheet('Players', PLAYER_HEADERS);
   const row = findRow(sh, COL.email, email);
   if (!row) return { ok: false, error: 'no-player' };
-  sh.getRange(row, COL.verified).setValue('Yes');
+  // 'Admin' = let in by the stall team with the admin code, so the email address itself was not proven.
+  if (admin) { if (sh.getRange(row, COL.verified).getValue() !== 'Yes') sh.getRange(row, COL.verified).setValue('Admin'); }
+  else sh.getRange(row, COL.verified).setValue('Yes');
   let token = String(sh.getRange(row, COL.token).getValue() || '');
   if (!token) { token = Utilities.getUuid().replace(/-/g, ''); sh.getRange(row, COL.token).setValue(token); }
   const p = readPlayer(sh, row);
-  log('verified', '', p.id, p.name, '', '', '', '');
+  log(admin ? 'verified-admin' : 'verified', '', p.id, p.name, '', '', '', '');
   return { ok: true, player: p, token: token };
+}
+
+/**
+ * The admin code: a fixed 6-digit code the stall team can type in place of the emailed code,
+ * for players whose email does not arrive. It lives in the Settings tab of the Sheet (cell B2),
+ * never in the website or on GitHub. A random one is made the first time; change it in the
+ * Sheet whenever you like (6 digits). Clear the cell to switch the admin code off.
+ * Wrong guesses count toward the same 5-try limit as normal codes.
+ */
+function adminCode() {
+  const sh = sheet('Settings', ['Setting', 'Value', 'Note']);
+  if (sh.getLastRow() < 2) {
+    sh.appendRow(['Admin code', String(Math.floor(100000 + Math.random() * 900000)),
+      'Stall team: type this in the code box if a player gets no email. 6 digits. Clear it to turn it off.']);
+  }
+  const v = String(sh.getRange(2, 2).getValue() || '').replace(/\D/g, '');
+  return v ? v.padStart(6, '0').slice(-6) : '';
 }
 
 /* ---------- play ---------- */

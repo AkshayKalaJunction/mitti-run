@@ -152,6 +152,7 @@ Then print a QR code of your Vercel URL for the stall table.
 |---|---|
 | **Leaderboard on a laptop or TV** | Open `https://<your-site>/#leaderboard`. It refreshes every 20 seconds and shows first name plus last initial only. |
 | **Someone wins** | They show the email "You freed Jhumka! Your AkshayKala claim card (AK-XXXX)". Check it came from your account. Find the code in **Players** and check the email matches. Check the ₹30 in your UPI app, hand over the earrings, and tick **Prize given**. |
+| **A player gets no code email** | Check the spelling of their email on screen first (a typo means the claim card won't reach them either). Then type the **admin code** in the code box. It's in the **Settings** tab of the Sheet, cell B2, and is never on the website or GitHub. Change it there any time (6 digits), or clear it to switch it off. These players show **Admin** under *Email verified*. If the day's email quota runs out, players still reach the code screen and you let them in the same way. |
 | **Winner can't find the email** | Ask them to check spam, or tap **send it again** on the win screen (once every 2 minutes). You can also search their email in **Players**. |
 | **Shared stall phone or laptop** | After each player, tap **Next player on this device** on the result screen. |
 | **Player wants another go** | **Buy another ticket** on the result screen takes them back to the pay step for 3 more runs. |

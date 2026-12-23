@@ -94,8 +94,32 @@ check(post({ action: 'run', id: 'abc12345', token, runId: 'r5', score: 999999 })
 check(post({ action: 'resend', id: 'abc12345', token, card: '' }).mailed === true, 'a winner can ask for the claim email again');
 check(post({ action: 'resend', id: 'abc12345', token, card: '' }).error === 'wait', 'claim email resends are rate limited');
 
+/* ---------- admin code (stall team) ---------- */
+get({});
+const adminRow = sheets.Settings.rows[1];
+const ADMIN = String(adminRow[1]);
+check(adminRow[0] === 'Admin code' && /^\d{6}$/.test(ADMIN), 'a random 6-digit admin code is created in the Settings tab');
+check(!JSON.stringify(get({})).includes(ADMIN) && !JSON.stringify(get({ action: 'leaderboard' })).includes(ADMIN), 'the admin code is never sent to the website');
+
+r = post({ action: 'signup', id: 'cara0001', name: 'Cara D', email: 'cara@example.com' });
+r = post({ action: 'verify', email: 'cara@example.com', code: ADMIN });
+check(r.ok && r.token && r.player.id === 'cara0001', 'the admin code verifies a player whose email did not arrive');
+check(sheets.Players.rows.find(x => x[0] === 'cara0001')[12] === 'Admin' && sheets.Log.rows.some(x => x[1] === 'verified-admin'), 'admin sign-ins are marked "Admin" in the sheet and logged');
+check(post({ action: 'verify', email: 'cara@example.com', code: ADMIN }).ok, 'the admin code keeps working (it is not used up)');
+
+post({ action: 'signup', id: 'dev00001', name: 'Dev', email: 'dev@example.com' });
+for (let i = 0; i < 5; i++) post({ action: 'verify', email: 'dev@example.com', code: ADMIN === '111111' ? '222222' : '111111' });
+check(post({ action: 'verify', email: 'dev@example.com', code: ADMIN }).error === 'too-many-tries', 'after 5 wrong tries even the admin code waits (no guessing it)');
+
+sheets.Settings.rows[1][1] = '';
+post({ action: 'signup', id: 'eve00001', name: 'Eve', email: 'eve@example.com' });
+check(post({ action: 'verify', email: 'eve@example.com', code: '000000' }).error === 'wrong-code', 'clearing the Settings cell turns the admin code off');
+sheets.Settings.rows[1][1] = ADMIN;
+
 quota = 0;
-check(post({ action: 'signup', name: 'Bo', email: 'bo@example.com' }).error === 'mail-quota', 'running out of daily email quota is reported');
+r = post({ action: 'signup', id: 'bo000001', name: 'Bo', email: 'bo@example.com' });
+check(r.ok && r.noMail && r.sent === false, 'when the daily email quota runs out, sign-up still reaches the code screen');
+check(post({ action: 'verify', email: 'bo@example.com', code: ADMIN }).ok, '... and the stall team can let the player in with the admin code');
 
 const lb = get({ action: 'leaderboard' });
 check(lb.rows[0].name === 'Asha R.' && lb.rows[0].best === 510 && lb.rows[0].won, 'leaderboard shows first name + last initial only');

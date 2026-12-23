@@ -179,6 +179,7 @@ async function sendCode(errEl) {
   if (!res.ok) { errEl.textContent = ERR[res.error] || ERR.server; return false; }
   $('#verifyEmail').textContent = pending.email;
   $('#demoNote').hidden = !res.demo;
+  $('#noMailNote').hidden = !res.noMail;
   startResendTimer(res.wait || 45);
   return true;
 }
@@ -222,7 +223,7 @@ $('#resendCodeBtn').addEventListener('click', async () => {
   const b = $('#resendCodeBtn'); if (b.disabled) return;
   b.disabled = true;
   const err = $('#verifyErr'); err.textContent = '';
-  if (await sendCode(err)) err.textContent = 'New code sent.';
+  if (await sendCode(err)) { if ($('#noMailNote').hidden) err.textContent = 'New code sent.'; }
   else b.disabled = false;
 });
 $('#changeEmailBtn').addEventListener('click', () => { clearInterval(resendTimer); show('signup'); $('#email').focus(); });

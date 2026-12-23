@@ -163,7 +163,7 @@ window.MR.api = {
     if (!C.SHEET_URL) { local.signup({ name, email, consent }); return { ok: true, wait: 30, demo: true }; }
     try {
       const res = await post({ action: 'signup', id: uid(8), name, email, consent });
-      return res && res.ok ? { ok: true, wait: res.wait || 45 } : { ok: false, error: (res && res.error) || 'server' };
+      return res && res.ok ? { ok: true, wait: res.wait || 45, noMail: !!res.noMail } : { ok: false, error: (res && res.error) || 'server' };
     } catch (e) { return { ok: false, error: e.code }; }
   },
 
